@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070516">
+  <title>PIXEL PROSPERIDADE — Jogo da Velha</title>
+  <style>
+    :root { --bg:#070516; --panel:#15102f; --pink:#ff4fbd; --cyan:#46efff; --yellow:#ffe66d; --white:#fffaf1; --purple:#8e4dff; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color:transparent; }
+    body { min-height:100vh; margin:0; color:var(--white); background:var(--bg); font-family:"Courier New", monospace; overflow-x:hidden; }
+    body:before { content:""; position:fixed; z-index:-1; inset:0; opacity:.42; background:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px),radial-gradient(ellipse at 50% 105%,#5b176f 0%,transparent 48%); background-size:4px 4px,42px 42px,100% 100%; }
+    .shell { width:min(700px,100%); margin:0 auto; padding:24px 16px 34px; text-align:center; }
+    .coin { width:68px; height:68px; display:grid; place-items:center; margin:0 auto 12px; border:4px solid var(--yellow); border-radius:50%; color:var(--yellow); font:900 38px Georgia,serif; box-shadow:0 0 0 5px #70396b,0 0 25px var(--yellow); }
+    .kicker { color:var(--cyan); font-size:11px; letter-spacing:3px; text-shadow:0 0 12px var(--cyan); }
+    h1 { margin:10px 0 5px; color:var(--pink); font-size:clamp(25px,7vw,43px); line-height:1; letter-spacing:-2px; text-shadow:3px 3px 0 var(--purple),0 0 16px var(--pink); }
+    .subtitle { margin:0 0 22px; color:#d8cce8; font-size:12px; letter-spacing:1px; }
+    .machine { padding:20px 14px 17px; border:3px solid var(--purple); border-radius:14px; background:linear-gradient(135deg,#20134b,#100a25 65%); box-shadow:0 0 0 3px #0d0820,0 0 35px rgba(142,77,255,.55); }
+    .mode { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin:0 0 15px; }
+    .mode button { appearance:none; -webkit-appearance:none; border:2px solid #6144a0; color:#d8cce8; background:#0b071d; padding:9px 12px; cursor:pointer; font:900 11px "Courier New",monospace; touch-action:manipulation; }
+    .mode button.active { color:#07101b; border-color:var(--cyan); background:var(--cyan); box-shadow:0 0 14px rgba(70,239,255,.5); }
+    .round-note { min-height:17px; margin:-7px 0 13px; color:#b9aaff; font-size:10px; letter-spacing:.4px; }
+    .screen { min-height:62px; display:grid; place-items:center; margin:0 3px 18px; padding:9px; border:3px solid #070516; background:#03020b; color:var(--yellow); font-size:clamp(14px,4vw,20px); font-weight:bold; letter-spacing:1px; text-shadow:0 0 11px var(--yellow); box-shadow:inset 0 0 20px rgba(70,239,255,.13); }
+    .score { display:flex; justify-content:center; gap:11px; margin-bottom:16px; }
+    .scorebox { min-width:118px; padding:8px 11px; border:2px solid; background:#0a071a; font-size:11px; }
+    .scorebox strong { display:block; margin-top:3px; font-size:24px; }
+    .you { border-color:var(--cyan); color:var(--cyan); box-shadow:0 0 13px rgba(70,239,255,.28); }
+    .cpu { border-color:var(--pink); color:var(--pink); box-shadow:0 0 13px rgba(255,79,189,.25); }
+    .board { width:min(100%,430px); margin:0 auto; display:grid; grid-template-columns:repeat(3,1fr); gap:9px; padding:10px; border:3px solid var(--yellow); background:#060411; box-shadow:0 0 24px rgba(255,230,109,.28),inset 0 0 20px rgba(255,230,109,.08); }
+    .cell { aspect-ratio:1; appearance:none; -webkit-appearance:none; border:2px solid #4a317e; border-radius:3px; background:linear-gradient(135deg,#170d35,#0b071d); color:var(--white); cursor:pointer; display:grid; place-items:center; padding:13%; transition:transform .12s,background .12s,box-shadow .12s; touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+    .cell:not(:disabled):active { transform:scale(.94); background:#2b195e; }
+    .cell:not(:disabled):hover { border-color:var(--cyan); box-shadow:0 0 16px rgba(70,239,255,.45); }
+    .cell:disabled { cursor:default; }
+    .cell.win { border-color:var(--yellow); background:#352552; box-shadow:0 0 22px var(--yellow); }
+    .cell svg { display:block; width:100%; height:100%; }
+    .controls { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:19px; }
+    .btn { appearance:none; -webkit-appearance:none; border:2px solid var(--yellow); background:var(--yellow); color:#160b2d; padding:11px 16px; font:900 13px "Courier New",monospace; cursor:pointer; box-shadow:3px 3px 0 #94446f; touch-action:manipulation; }
+    .btn:active { transform:translate(2px,2px); box-shadow:1px 1px 0 #94446f; }
+    .btn.secondary { color:var(--cyan); border-color:var(--cyan); background:transparent; box-shadow:3px 3px 0 #35316d; }
+    footer { margin-top:22px; color:#a397bd; font-size:10px; letter-spacing:.5px; }
+    footer b { color:var(--pink); }
+    @media (max-width:390px) { .shell { padding:18px 10px 28px; } .machine { padding:15px 8px; } .cell { border-width:1px; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="coin">$</div>
+    <div class="kicker">O ALGORITMO DA PROSPERIDADE</div>
+    <h1>PIXEL PROSPERIDADE</h1>
+    <p class="subtitle">JOGO DA VELHA · MODO ARCADE 198X</p>
+
+    <section class="machine" aria-label="Jogo da velha arcade">
+      <div class="mode" aria-label="Escolha o modo de jogo">
+        <button id="modo-cpu" class="active" type="button" onclick="definirModo('cpu')">CONTRA COMPUTADOR</button>
+        <button id="modo-dupla" type="button" onclick="definirModo('dupla')">2 PESSOAS</button>
+      </div>
+      <div class="round-note" id="aviso-rodada">CPU NORMAL · A CADA 10 PARTIDAS, ELA FALHA UMA JOGADA.</div>
+      <div class="screen" id="mensagem" aria-live="polite">SUA VEZ — TOQUE EM UMA CASA</div>
+      <div class="score">
+        <div class="scorebox you"><span id="rotulo-voce">VOCÊ · X</span><strong id="pontos-voce">0</strong></div>
+        <div class="scorebox cpu"><span id="rotulo-maquina">MÁQUINA · O</span><strong id="pontos-maquina">0</strong></div>
+      </div>
+
+      <div class="board" id="tabuleiro">
+        <button class="cell" id="c0" type="button" onpointerup="jogar(0);return false" ontouchend="jogar(0);return false" onclick="jogar(0)" aria-label="Casa 1"></button>
+        <button class="cell" id="c1" type="button" onpointerup="jogar(1);return false" ontouchend="jogar(1);return false" onclick="jogar(1)" aria-label="Casa 2"></button>
+        <button class="cell" id="c2" type="button" onpointerup="jogar(2);return false" ontouchend="jogar(2);return false" onclick="jogar(2)" aria-label="Casa 3"></button>
+        <button class="cell" id="c3" type="button" onpointerup="jogar(3);return false" ontouchend="jogar(3);return false" onclick="jogar(3)" aria-label="Casa 4"></button>
+        <button class="cell" id="c4" type="button" onpointerup="jogar(4);return false" ontouchend="jogar(4);return false" onclick="jogar(4)" aria-label="Casa 5"></button>
+        <button class="cell" id="c5" type="button" onpointerup="jogar(5);return false" ontouchend="jogar(5);return false" onclick="jogar(5)" aria-label="Casa 6"></button>
+        <button class="cell" id="c6" type="button" onpointerup="jogar(6);return false" ontouchend="jogar(6);return false" onclick="jogar(6)" aria-label="Casa 7"></button>
+        <button class="cell" id="c7" type="button" onpointerup="jogar(7);return false" ontouchend="jogar(7);return false" onclick="jogar(7)" aria-label="Casa 8"></button>
+        <button class="cell" id="c8" type="button" onpointerup="jogar(8);return false" ontouchend="jogar(8);return false" onclick="jogar(8)" aria-label="Casa 9"></button>
+      </div>
+
+      <div class="controls">
+        <button class="btn" type="button" onclick="novaRodada()">NOVA RODADA</button>
+        <button class="btn secondary" type="button" onclick="zerarPlacar()">ZERAR PLACAR</button>
+      </div>
+    </section>
+    <footer>CRIADO PARA <b>@FERNANDO.BOTTO</b> · JOGUE, DECIDA, PROSPERE.</footer>
+  </main>
+
+  <script>
+    var casas = ['', '', '', '', '', '', '', '', ''];
+    var vezAtiva = true, rodada = 0, partidasIniciadas = 1;
+    var placarVoce = 0, placarMaquina = 0, modo = 'cpu', jogadorDaVez = 'X';
+    var rodadaComErro = false, erroUsado = false, audio = null;
+    var linhas = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+    function som(frequencia, duracao, tipo, volume) {
+      try {
+        var Contexto = window.AudioContext || window.webkitAudioContext;
+        if (!Contexto) return;
+        if (!audio) audio = new Contexto();
+        if (audio.state === 'suspended') audio.resume();
+        var oscilador = audio.createOscillator(), ganho = audio.createGain();
+        oscilador.type = tipo || 'square'; oscilador.frequency.value = frequencia;
+        ganho.gain.setValueAtTime(volume || 0.04, audio.currentTime);
+        ganho.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + duracao);
+        oscilador.connect(ganho); ganho.connect(audio.destination);
+        oscilador.start(); oscilador.stop(audio.currentTime + duracao);
+      } catch (e) {}
+    }
+    function somX() { som(740, .07, 'square', .045); setTimeout(function(){ som(990, .08, 'square', .035); }, 55); }
+    function somO() { som(250, .10, 'sawtooth', .035); setTimeout(function(){ som(190, .12, 'sawtooth', .03); }, 80); }
+    function somVitoria() { som(523, .12, 'square', .05); setTimeout(function(){som(659,.12,'square',.05);},110); setTimeout(function(){som(784,.22,'square',.05);},220); }
+
+    function simbolo(tipo) {
+      if (tipo === 'X') return '<svg viewBox="0 0 100 100" aria-label="X"><path d="M22 22 L78 78 M78 22 L22 78" fill="none" stroke="#46efff" stroke-width="11" stroke-linecap="square"></path><path d="M18 18 L82 82 M82 18 L18 82" fill="none" stroke="#46efff" stroke-width="2" opacity=".6"></path></svg>';
+      return '<svg viewBox="0 0 100 100" aria-label="O"><circle cx="50" cy="50" r="31" fill="none" stroke="#ff4fbd" stroke-width="11"></circle><circle cx="50" cy="50" r="40" fill="none" stroke="#ff4fbd" stroke-width="2" opacity=".6"></circle></svg>';
+    }
+    function mensagem(texto) { document.getElementById('mensagem').textContent = texto; }
+    function textoDaVez() { return modo === 'dupla' ? (jogadorDaVez === 'X' ? 'JOGADOR 1 — X, SUA VEZ' : 'JOGADOR 2 — O, SUA VEZ') : 'SUA VEZ — TOQUE EM UMA CASA'; }
+    function desenhar() {
+      for (var i = 0; i < 9; i++) {
+        var botao = document.getElementById('c' + i);
+        botao.innerHTML = casas[i] ? simbolo(casas[i]) : '';
+        botao.disabled = !vezAtiva || casas[i] !== '';
+        botao.className = 'cell';
+      }
+    }
+    function linhaVencedora(jogador) {
+      for (var i = 0; i < linhas.length; i++) { var l = linhas[i]; if (casas[l[0]] === jogador && casas[l[1]] === jogador && casas[l[2]] === jogador) return l; }
+      return null;
+    }
+    function atualizarPlacar() { document.getElementById('pontos-voce').textContent = placarVoce; document.getElementById('pontos-maquina').textContent = placarMaquina; }
+    function fim(jogador) {
+      var linha = linhaVencedora(jogador);
+      if (linha) {
+        vezAtiva = false;
+        if (modo === 'dupla') mensagem(jogador === 'X' ? 'JOGADOR 1 VENCEU — X!' : 'JOGADOR 2 VENCEU — O!');
+        else if (jogador === 'X') { placarVoce++; mensagem('VOCÊ VENCEU — GRANDE JOGADA!'); }
+        else { placarMaquina++; mensagem('A MÁQUINA VENCEU — TENTE DE NOVO!'); }
+        atualizarPlacar(); desenhar(); somVitoria();
+        for (var j = 0; j < linha.length; j++) document.getElementById('c' + linha[j]).className = 'cell win';
+        return true;
+      }
+      if (casas.join('').length === 9) { vezAtiva = false; mensagem('EMPATE — EQUILÍBRIO PERFEITO!'); desenhar(); som(330,.18,'square',.04); return true; }
+      return false;
+    }
+    function casasLivres() { var livres = []; for (var i=0;i<9;i++) if (casas[i] === '') livres.push(i); return livres; }
+    function jogadaQueVence(jogador) {
+      var livres = casasLivres();
+      for (var i=0;i<livres.length;i++) { casas[livres[i]] = jogador; if (linhaVencedora(jogador)) { casas[livres[i]] = ''; return livres[i]; } casas[livres[i]] = ''; }
+      return -1;
+    }
+    function escolherJogada() {
+      var livres = casasLivres(), vitoria = jogadaQueVence('O'), bloqueio = jogadaQueVence('X');
+      if (rodadaComErro && !erroUsado && livres.length > 2) {
+        erroUsado = true;
+        var alternativas = [];
+        for (var a=0;a<livres.length;a++) if (livres[a] !== vitoria && livres[a] !== bloqueio) alternativas.push(livres[a]);
+        if (alternativas.length) return alternativas[Math.floor(Math.random() * alternativas.length)];
+      }
+      if (vitoria !== -1) return vitoria;
+      if (bloqueio !== -1) return bloqueio;
+      if (casas[4] === '') return 4;
+      var cantos=[0,2,6,8], livresCantos=[];
+      for (var c=0;c<cantos.length;c++) if (casas[cantos[c]] === '') livresCantos.push(cantos[c]);
+      return livresCantos.length ? livresCantos[Math.floor(Math.random()*livresCantos.length)] : (livres.length ? livres[0] : -1);
+    }
+    function jogar(indice) {
+      if (!vezAtiva || casas[indice] !== '') return false;
+      var marca = modo === 'dupla' ? jogadorDaVez : 'X';
+      casas[indice] = marca;
+      if (marca === 'X') somX(); else somO();
+      desenhar();
+      if (fim(marca)) return false;
+      if (modo === 'dupla') { jogadorDaVez = marca === 'X' ? 'O' : 'X'; mensagem(textoDaVez()); return false; }
+      vezAtiva = false; mensagem('MÁQUINA PENSANDO...'); desenhar();
+      var estaRodada = rodada;
+      window.setTimeout(function() {
+        if (estaRodada !== rodada) return;
+        var escolha = escolherJogada();
+        if (escolha !== -1) { casas[escolha] = 'O'; somO(); }
+        vezAtiva = true; desenhar();
+        if (!fim('O')) mensagem(textoDaVez());
+      }, 520);
+      return false;
+    }
+    function atualizarAviso() {
+      var aviso = document.getElementById('aviso-rodada');
+      if (modo === 'dupla') aviso.textContent = 'MODO DUPLA · JOGADOR 1 É X · JOGADOR 2 É O.';
+      else if (rodadaComErro) aviso.textContent = 'PARTIDA ' + partidasIniciadas + ': CPU INSTÁVEL — ELA VAI ERRAR UMA JOGADA.';
+      else aviso.textContent = 'CPU NORMAL · A CADA 10 PARTIDAS, ELA FALHA UMA JOGADA.';
+    }
+    function novaRodada() {
+      rodada++; partidasIniciadas++; casas = ['', '', '', '', '', '', '', '', '']; vezAtiva = true; jogadorDaVez = 'X'; erroUsado = false;
+      rodadaComErro = modo === 'cpu' && partidasIniciadas % 10 === 0;
+      atualizarAviso(); mensagem(textoDaVez()); desenhar(); som(440,.05,'square',.025);
+    }
+    function definirModo(novoModo) {
+      modo = novoModo; partidasIniciadas = 0;
+      document.getElementById('modo-cpu').className = novoModo === 'cpu' ? 'active' : '';
+      document.getElementById('modo-dupla').className = novoModo === 'dupla' ? 'active' : '';
+      document.getElementById('rotulo-voce').textContent = novoModo === 'cpu' ? 'VOCÊ · X' : 'JOGADOR 1 · X';
+      document.getElementById('rotulo-maquina').textContent = novoModo === 'cpu' ? 'MÁQUINA · O' : 'JOGADOR 2 · O';
+      novaRodada();
+    }
+    function zerarPlacar() { placarVoce = 0; placarMaquina = 0; atualizarPlacar(); partidasIniciadas = 0; novaRodada(); }
+    rodadaComErro = false; atualizarAviso(); desenhar();
+  </script>
+</body>
+</html>
